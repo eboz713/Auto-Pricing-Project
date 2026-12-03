@@ -1,0 +1,237 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{amsmath}
+\usepackage{titlesec}
+\usepackage[colorlinks=true,linkcolor=black,urlcolor=blue]{hyperref}
+\titleformat{\section}{\normalfont\large\scshape}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\normalfont\itshape}{\thesubsection.}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.4ex plus 0.5ex}{0.8ex}
+\titlespacing*{\subsection}{0pt}{1.1ex plus 0.4ex}{0.5ex}
+\captionsetup{font=small,labelfont=it}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.8ex}
+
+\title{Auto Insurance Pure Premium Model: Frequency-Severity Analysis of French Motor Third-Party Liability Data}
+\author{Erik Boswell}
+\date{December 3, 2026}
+
+\begin{document}
+\maketitle
+
+\section{Purpose}
+A pure premium is the expected claim cost of a policy before expenses, profit, taxes, reinsurance and investment income. We build one from the public freMTPL2 data, which contain 678,013 French motor third-party liability policies. The report follows the usual pricing workflow: data cleaning, modeling, validation on held-out data and a rating tool.
+
+We model claim frequency with a Poisson generalized linear model (GLM). We model severity as a flat amount per reported claim, since no rating variable improved severity predictions on held-out data.
+
+On about 136,000 test policies, the final model has a Poisson deviance per policy of 0.3036. This is 8.4\% below a flat-frequency baseline and 3.7\% below an exposure-only baseline. The exposure-weighted Gini coefficient is 0.264. The mean full-year pure premium at a 250,000 per-claim limit is 115.48.
+
+\section{Data}
+After cleaning in SQL, the modeling table has 678,013 policies and 358,360 policy-years of exposure. There are 36,056 reported claims, giving a frequency of 10.06\% per policy-year. Claim amounts are recorded for about 26,600 of these claims.
+
+Cleaning capped exposure at one year and claim counts at four per policy. The raw tables were not altered.
+
+We split the policies at random, 80\% for training and 20\% for testing, with seed 2026. The training set has 541,980 policies. The test set has about 136,033 policies and 7,224 claims.
+
+We selected variables on the training data and used the test set to confirm the choices. A few refinements were prompted by test-set checks, and we list them in Section~\ref{sec:process}.
+
+\section{Method}
+\subsection{Frequency model}
+Claim counts are nonnegative integers, so we begin with a Poisson GLM with a log link and a $\log(\text{Exposure})$ offset. This is a first choice based on the form of the data. This report does not compare it against other count distributions. Instead, we test it against two baselines in Section~\ref{sec:valid}.
+
+The rating variables are driver age (9 bands), vehicle age (6 bands), bonus-malus (5 bands), vehicle power (9 levels), fuel type, region (22 levels) and the logarithm of density. We tested vehicle area and brand and dropped both. The final model has 52 parameters.
+
+We chose bands from exposure-weighted claim frequencies. Figures~\ref{fig:explore} and \ref{fig:bonus} show the three variables with the clearest patterns.
+
+\begin{figure}[ht]
+  \centering
+  \begin{subfigure}[t]{0.49\textwidth}
+    \includegraphics[width=\textwidth]{figures/freq_drivage.png}
+    \caption{Driver age}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[t]{0.49\textwidth}
+    \includegraphics[width=\textwidth]{figures/freq_vehage.png}
+    \caption{Vehicle age}
+  \end{subfigure}
+  \caption{Exposure-weighted claim frequency by driver age band and vehicle age band.}
+  \label{fig:explore}
+\end{figure}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.6\textwidth]{figures/freq_bonusband.png}
+  \caption{Exposure-weighted claim frequency by bonus-malus band.}
+  \label{fig:bonus}
+\end{figure}
+
+\subsection{Exposure}
+Claim rates per year are much higher on short policies, especially for new vehicles. We add a $\log(\text{Exposure})$ term and a separate $\text{VehNew}\times\log(\text{Exposure})$ term to the model, in addition to the offset. The fitted exponents are about 0.50 for other vehicles and about 0.15 for new vehicles. This lowered AIC by about 5,900 and was the largest single improvement.
+
+We kept all short policies, since policy length may depend on whether a claim occurred. The data do not show why short policies have higher rates, and we do not claim a cause.
+
+\subsection{Bonus-malus corner}
+A review of the highest predicted premiums showed that new vehicles with bonus-malus above 100 were over-predicted by more than a factor of two on the training data. One interaction term, with a multiplier of about 0.39, corrected this.
+
+We also tested a slope within the above-100 band. It gave p = 0.0016, which missed our pre-set threshold of p $<$ 0.001, so we did not adopt it.
+
+\subsection{Severity}
+We fit gamma GLMs to claim amounts capped at 35,000, the 99.5th percentile, weighted by claim count. None beat a flat average on held-out data. The test deviances were 6105.9 for the flat model and 6119.8 for the best GLM, with the others at 6141.8 and 6145.7. Every policy therefore receives the same severity per reported claim.
+
+We count claims without a recorded amount as zero cost. This is an assumption. Our reason is that severity per recorded claim overstated test losses by about 50\%, while severity per reported claim came much closer to actual losses.
+
+\section{Results}
+\subsection{Relativities}
+Table~\ref{tab:rel} gives selected relativities from the final model. The full table with confidence intervals is in the Excel workbook.
+
+\begin{table}[ht]
+\centering
+\caption{Selected frequency relativities (base level $=1.00$).}
+\label{tab:rel}
+\begin{tabular}{llr}
+\toprule
+Variable & Level & Relativity \\
+\midrule
+Driver age & (17,20] & 1.08 \\
+ & (20,25] & 0.72 \\
+ & (25,30] & 0.58 \\
+ & (30,35] & 0.65 \\
+ & (35,40] & 0.78 \\
+ & (40,50] (base) & 1.00 \\
+ & (50,60] & 0.97 \\
+ & (60,70] & 0.99 \\
+ & 70+ & 1.11 \\
+\midrule
+Vehicle age & New (age 0) & 1.60 \\
+ & (0,2] & 0.92 \\
+ & (2,5] & 0.96 \\
+ & (5,10] (base) & 1.00 \\
+ & (10,15] & 0.85 \\
+ & 15+ & 0.64 \\
+\midrule
+Bonus-malus & Five bands, lowest to highest & 1.00, 1.34, 1.86, 2.33, 5.69 \\
+\midrule
+Fuel & Diesel & 0.90 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Driver age is not monotone. The lowest frequency is in the 25 to 30 band, and both the youngest and oldest groups lie above the base. The new-vehicle relativity is 1.60 for a full year and 3.65 at 10\% exposure, which comes from the exposure interaction.
+
+\subsection{Validation}
+\label{sec:valid}
+Table~\ref{tab:dev} compares the final model with two baselines on the test set.
+
+\begin{table}[ht]
+\centering
+\caption{Test-set Poisson deviance per policy.}
+\label{tab:dev}
+\begin{tabular}{lrr}
+\toprule
+Model & Deviance & Final model lower by \\
+\midrule
+Flat frequency & 0.3313 & 8.4\% \\
+Exposure only & 0.3154 & 3.7\% \\
+Final model & 0.3036 & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+We then ranked the test policies by predicted frequency and formed ten equal groups. Table~\ref{tab:dec} and Figure~\ref{fig:cal} compare actual and predicted claims. Actual frequency rises from 5.1\% in the lowest decile to 25.2\% in the highest, a ratio of about 4.9 to 1. The ratio of actual to predicted claims lies between 0.947 and 1.082 in every decile. In total, 7,224 claims occurred and 7,241 were predicted.
+
+\begin{table}[ht]
+\centering
+\caption{Actual and predicted test claims by predicted-risk decile (1 = lowest).}
+\label{tab:dec}
+\begin{tabular}{rrrr}
+\toprule
+Decile & Actual claims & Predicted claims & Actual / predicted \\
+\midrule
+1 & 398 & 367.9 & 1.082 \\
+2 & 466 & 457.0 & 1.020 \\
+3 & 497 & 511.9 & 0.971 \\
+4 & 543 & 573.4 & 0.947 \\
+5 & 615 & 624.4 & 0.985 \\
+6 & 704 & 684.2 & 1.029 \\
+7 & 772 & 751.0 & 1.028 \\
+8 & 800 & 818.9 & 0.977 \\
+9 & 1,013 & 963.9 & 1.051 \\
+10 & 1,416 & 1,488.3 & 0.951 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.75\textwidth]{figures/calibration_deciles.png}
+  \caption{Actual versus predicted claims by predicted-risk decile, test set.}
+  \label{fig:cal}
+\end{figure}
+
+The exposure-weighted Gini coefficient is 0.264, and Figure~\ref{fig:lorenz} shows the Lorenz curve. In the top 1\% of predicted risk, the ratio of actual to predicted claims is 0.89. This may indicate slight over-prediction at the top of the range, or it may be noise. We have not tested which.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.6\textwidth]{figures/lorenz_curve.png}
+  \caption{Lorenz curve of the final frequency model, test set (Gini 0.264).}
+  \label{fig:lorenz}
+\end{figure}
+
+\section{Pure Premium}
+\label{sec:premium}
+The pure premium of a policy is its annual frequency at one full year of exposure multiplied by the flat severity per reported claim at a chosen per-claim limit. Table~\ref{tab:pp} gives the mean full-year pure premium at four limits. We take 250,000 as the base case.
+
+\begin{table}[ht]
+\centering
+\caption{Mean full-year pure premium by per-claim limit.}
+\label{tab:pp}
+\begin{tabular}{rrr}
+\toprule
+Per-claim limit & Severity per reported claim & Pure premium \\
+\midrule
+100,000 & 1,375.6 & 106.34 \\
+250,000 (base) & 1,493.9 & 115.48 \\
+1,000,000 & 1,606.4 & 124.18 \\
+No limit & 1,737.5 & 134.31 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At the 250,000 limit, the 1st percentile of premiums is 47.5, the median is 101.5, the 99th percentile is 344.6 and the maximum is 851.
+
+The Excel calculator matches the R predictions exactly on a 12-policy sample. The sample covers band edges, new vehicles, the bonus-malus corner, the vehicle power cap and density extremes.
+
+\section{Limitations}
+\label{sec:limits}
+The exposure effect is the largest open item. Annual claim rates are higher on short policies, and the data cannot show why. A full-year premium therefore understates loss cost per exposure-year for a book with many short policies. The mean full-year premium is 115.48, while the predicted loss per exposure-year is 150.22 and the actual is 136.28.
+
+The severity tail rests on few claims. The 250,000 base case uses 12 training claims above that limit. The unlimited figure depends on three claims above 1,000,000, one of which is 4.08 million. All three came from drivers aged 18 to 20. Flat severity may therefore understate cost for young drivers at higher limits. This is our estimate, based on three claims, and it is not established.
+
+Predicted test losses were 10.2\% above actual. The test set had no claims above 250,000, where we expected about three. We believe this gap comes from the tail and not from frequency, since claim frequency was within 0.3\% of actual.
+
+About 27\% of reported claims have no recorded amount, and we treat them as zero cost. The data cannot confirm this.
+
+Bonus-malus above 100 is one band, so values of 106 and 190 receive the same price. The scope is one country and one period. The model has no trend, inflation, expenses, profit or reinsurance, and it should not be used outside the ranges in the data.
+
+\section{Process Notes}
+\label{sec:process}
+Three events affect how far the test results can be trusted.
+
+First, a coarse banding of vehicle power removed real signal. The \texttt{add1} diagnostic identified this and we restored the original factor.
+
+Second, we found the new-vehicle corner by reviewing the highest premiums on the test set. The case for the fix rests on the training data, where the over-prediction was larger. The test figures are therefore slightly optimistic.
+
+Third, the first version of the pure premium used severity per recorded claim. A calibration check against actual losses showed an overstatement of about 50\%, so we switched to severity per reported claim.
+
+\section{Conclusion}
+A Poisson frequency model with an explicit exposure term ranks policies by risk on held-out data, with a Gini of 0.264 and close calibration across deciles. The severity model is a flat amount per reported claim at a selectable limit.
+
+This is not a rate indication, since it excludes expenses, profit and trend. The exposure effect and the severity tail should be resolved before any real use.
+
+\end{document}

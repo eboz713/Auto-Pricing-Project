@@ -1,0 +1,12 @@
+"label","DrivAge","VehAge","BonusMalus","VehPower","VehGas","Region","Density","r_annual_freq"
+"New vehicle, BM 100 or less",33,0,68,7,"Diesel","R91",137,0.103939880617681
+"New vehicle, BM above 100 (corner)",38,0,106,4,"Regular","R31",6157,0.161128397763386
+"BM exactly 100, not new",49,8,100,6,"Regular","R11",9082,0.185900457572283
+"BM 101, not new",24,4,101,6,"Diesel","R24",111,0.289667248489805
+"BM exactly 80",59,0,80,9,"Regular","R11",6913,0.243144016575181
+"Driver age exactly 20",20,0,95,4,"Regular","R11",6924,0.260156860120626
+"Oldest driver",99,2,50,6,"Regular","R82",2415,0.0904576386103433
+"Vehicle power above 12",55,0,50,15,"Diesel","R22",480,0.0933901740020645
+"Diesel, vehicle age over 15",55,25,50,7,"Diesel","R24",16,0.0386731770981717
+"Highest density",62,0,50,7,"Diesel","R11",27000,0.107268681617638
+"Lowest density",28,15,72,11,"Diesel","R94",1,0.0485614741081307

@@ -1,0 +1,5 @@
+"item","value","how_to_use"
+"density_exponent",0.0342468803280351,"density relativity = (Density / reference density) ^ value"
+"new_vehicle_bm_over_100_multiplier",0.387663689854712,"multiply the premium by this when VehAge = 0 and BonusMalus > 100"
+"exposure_exponent_all_vehicles",-0.496108181313179,"annual rate multiplier for a policy of length t = t ^ value (full year = 1)"
+"exposure_exponent_extra_new_vehicles",-0.357981102488248,"for new vehicles (VehAge = 0), add this to the line above before applying"
