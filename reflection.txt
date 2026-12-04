@@ -1,0 +1,18 @@
+Project Reflection: Auto Insurance Pure Premium Model
+
+Erik Boswell
+December 2026
+
+The main thing I gained from this project was working knowledge of R. I became familiar with the language, used SQLite to manage a database, and built a basic understanding of statistical analysis in R. Compared with Java and C++, where I learned to check my code routinely for errors, R scripts are short, direct and easy to reuse. I gave each stage of this project its own script, which made every result simple to rerun and check.
+
+A previous data analysis project made the cleaning and organizing of the data straightforward. The real work began with the statistical analysis. My studies for the upcoming SRM exam shaped my approach, starting with the choice of a Poisson GLM for claim counts. I chose it because claim counts are nonnegative integers. It was an initial choice, and I tested it against flat-frequency and exposure-only baselines.
+
+Several steps then improved the model. Adding a log(Exposure) term corrected the higher claim rates on short policies and was the largest single improvement. A diagnostic check showed that my coarse banding of vehicle power had removed real signal, so I restored the original variable. I dropped terms that did not help, and I added one interaction term to fix the over-prediction of new vehicles with high bonus-malus values. That over-prediction was a frequency problem, and it appeared in the extreme cases at the top of the predicted range.
+
+Two checks were worth the time. A comparison of predicted and actual losses showed that my first use of severity per recorded claim overstated losses by about 50%, so I switched to severity per reported claim. A comparison of the Excel calculator with the R predictions on 12 test policies matched exactly.
+
+The results are my best estimate and not a guarantee. The model ranks risk well on held-out data, with a Gini of 0.264 and actual claims within about 8% of predicted claims in every decile. The severity side is simple, and the tail rests on very few large claims. I also treated claims without a recorded amount as zero cost, which the data cannot confirm. I wrote these limitations out in full in the README and the report.
+
+The final result is the best estimate I could make, delivered as a calculator in Excel. It is a pure premium only. To reach a premium that could be charged, I would need expense and profit information, and I would need to add trend and inflation. Those are the next things for me to learn.
+
+Overall, this was a rewarding project. It showed me how to carry out the work in R, from raw data to a rating tool that estimates what to charge for auto insurance coverage.
